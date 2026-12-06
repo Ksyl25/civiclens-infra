@@ -43,7 +43,7 @@ Le workflow de publication s’authentifie par OIDC, publie depuis `main` et exp
 
 L’identité de publication dispose de `AcrPush` au niveau du registre. L’identité de l’API dispose de `AcrPull` au même périmètre. Terraform déclare `owner`, `project` et `environment` sur les ressources compatibles. La stratégie Azure marque les ressources concernées sans les trois tags comme non conformes.
 
-Key Vault, matrice des accès aux données, alertes et tableau de bord à compléter.
+Les trois règles Azure Monitor suivent les erreurs HTTP 5xx, les redémarrages et la mémoire de l’API. Un tableau de bord Azure regroupe le trafic, les redémarrages et l’utilisation mémoire. La capture du tableau de bord et le test de déclenchement restent à ajouter. Key Vault et la matrice des accès aux données restent à compléter.
 
 ## 8. Analyse des coûts
 
