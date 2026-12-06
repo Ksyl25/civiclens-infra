@@ -62,9 +62,9 @@ Chiffrage mensuel à compléter en France Central avec le registre Basic, les re
 
 Les deux premières tentatives de publication depuis l’agent ACR ont rencontré une erreur de résolution DNS pendant l’envoi. La publication depuis GitHub Actions a ensuite été vérifiée dans ACR. Azure a requis un sujet OIDC incluant les identifiants immuables de l’organisation du dépôt et du dépôt.
 
-Un premier test Edge avait vérifié le parcours mobile, la prise en charge d’un signalement et les trois statuts datés depuis le lien citoyen. Un appel de l’API de gestion sans code a renvoyé HTTP 401. Le test navigateur de la refonte couvre aussi l’envoi sans note, la description Azure Vision, la consultation de la photo fictive et le retrait d’une publication.
+Le test Edge en largeur mobile a vérifié l’ouverture d’une fiche fictive et le chargement de sa photo. Le dépôt d’une photo réelle créditée, sans note initiale, a déclenché l’analyse. Une description Azure Vision est apparue dans le suivi. L’ajout d’une note après l’analyse, la publication volontaire sur la carte et l’ouverture de la photo par son point ont fonctionné. Après retrait, le point a disparu et l’URL publique de la photo a renvoyé HTTP 404. La prise en charge et la résolution sont apparues dans l’historique citoyen. Un appel de l’API de gestion sans code a renvoyé HTTP 401.
 
-L’intégration de Vision ne présume pas de la précision de ses descriptions. La gravité est déclarée par l’utilisateur. Les statistiques publiques portent sur les points actifs affichables, avec une limite de 500 signalements réels. Les positions publiques sont arrondies. La carte dépend du service de tuiles OpenStreetMap.
+Azure Vision renvoie la description en anglais. Le test vérifie l’intégration du service et la présence de sa réponse. Il ne mesure pas sa précision. La gravité est déclarée par l’utilisateur. Les statistiques publiques portent sur les points actifs affichables, avec une limite de 500 signalements réels. Les positions publiques sont arrondies. Les points trop proches à un niveau de zoom sont regroupés et chaque fiche reste aussi accessible dans la liste. La carte dépend du service de tuiles OpenStreetMap.
 
 ## 10. Annexes
 

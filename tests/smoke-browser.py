@@ -54,14 +54,16 @@ def main() -> None:
         citizen.locator("#edit-public").check()
         citizen.get_by_role("button", name="Enregistrer mes précisions").click()
         expect(citizen.locator("#tracking-message")).to_have_text("Précisions enregistrées.")
-        published = citizen.get_by_role("button", name=description)
-        expect(published).to_be_visible(timeout=45_000)
-        published.click()
-        expect(citizen.locator("#detail")).to_contain_text(description)
-        citizen.wait_for_function("document.querySelector('#detail img')?.naturalWidth > 0")
-        published_path = citizen.locator("#detail img").get_attribute("src")
-        citizen.locator("#edit-public").uncheck()
-        citizen.get_by_role("button", name="Enregistrer mes précisions").click()
+        published = citizen.locator("#map").get_by_role("button", name=description, exact=True)
+        try:
+            expect(published).to_be_visible(timeout=45_000)
+            published.click()
+            expect(citizen.locator("#detail")).to_contain_text(description)
+            citizen.wait_for_function("document.querySelector('#detail img')?.naturalWidth > 0")
+            published_path = citizen.locator("#detail img").get_attribute("src")
+        finally:
+            citizen.locator("#edit-public").uncheck()
+            citizen.get_by_role("button", name="Enregistrer mes précisions").click()
         expect(published).to_have_count(0, timeout=30_000)
         assert citizen.request.get(base + published_path).status == 404
 
