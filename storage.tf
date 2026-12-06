@@ -22,9 +22,22 @@ resource "azurerm_storage_container" "photos" {
   container_access_type = "private"
 }
 
-resource "azurerm_storage_table" "incidents" {
-  name               = "Incidents"
-  storage_account_id = azurerm_storage_account.incidents.id
+resource "azurerm_resource_group_template_deployment" "incidents_table" {
+  name                = "civiclens-incidents-table"
+  resource_group_name = azurerm_resource_group.production.name
+  deployment_mode     = "Incremental"
+  tags                = azurerm_resource_group.production.tags
+
+  template_content = jsonencode({
+    "$schema"      = "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#"
+    contentVersion = "1.0.0.0"
+    resources = [{
+      type       = "Microsoft.Storage/storageAccounts/tableServices/tables"
+      apiVersion = "2023-05-01"
+      name       = format("%s/default/Incidents", azurerm_storage_account.incidents.name)
+      properties = {}
+    }]
+  })
 }
 
 resource "azurerm_storage_queue" "analysis" {
