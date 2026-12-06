@@ -1,26 +1,15 @@
-"""Verify the deployed citizen and management screens in a Chromium browser."""
+"""Verify CivicLens in Chromium using a credited demonstration photo."""
 
-import io
 import os
 from uuid import uuid4
 
-from PIL import Image, ImageDraw
 from playwright.sync_api import expect, sync_playwright
-
-
-def demo_photo() -> dict:
-    image = Image.new("RGB", (640, 480), "#65696d")
-    draw = ImageDraw.Draw(image)
-    draw.ellipse((220, 210, 420, 350), fill="#292c30")
-    stream = io.BytesIO()
-    image.save(stream, "JPEG")
-    return {"name": "route-synthetique.jpg", "mimeType": "image/jpeg", "buffer": stream.getvalue()}
 
 
 def main() -> None:
     base = os.environ["CIVICLENS_TEST_URL"].rstrip("/")
     operator_code = os.environ.pop("CIVICLENS_TEST_OPERATOR_CODE")
-    description = f"Vérification navigateur {uuid4().hex[:6]}. Un nid-de-poule sur la chaussée."
+    description = f"Vérification navigateur {uuid4().hex[:6]}. Signalement de test."
 
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(channel=os.getenv("CIVICLENS_BROWSER", "msedge"))
@@ -31,22 +20,51 @@ def main() -> None:
         )
         citizen = mobile.new_page()
         citizen.goto(base, wait_until="domcontentloaded", timeout=60_000)
-        expect(citizen.get_by_role("heading", name="Signaler un problème urbain")).to_be_visible()
+        expect(citizen.get_by_role("heading", name="Nouveau signalement")).to_be_visible()
         assert citizen.evaluate("document.documentElement.scrollWidth <= innerWidth")
-        citizen.locator("#photo").set_input_files(demo_photo())
-        citizen.get_by_label("Description").fill(description)
-        citizen.get_by_role("button", name="Ajouter ma position").click()
-        expect(citizen.locator("#location-message")).to_contain_text("Position ajoutée")
+        demo_marker = citizen.locator(".leaflet-marker-icon.demo").first
+        expect(demo_marker).to_be_visible(timeout=30_000)
+        demo_marker.click()
+        expect(citizen.locator("#detail .badge")).to_have_text("Exemple fictif")
+        expect(citizen.locator("#detail img")).to_be_visible()
+        citizen.wait_for_function("document.querySelector('#detail img').naturalWidth > 0")
+        citizen.get_by_label("Afficher les exemples fictifs").uncheck()
+        expect(citizen.locator(".leaflet-marker-icon.demo")).to_have_count(0)
+
+        photo = citizen.request.get(base + "/assets/demo/chaussee.jpg", timeout=30_000)
+        assert photo.ok
+        citizen.locator("#photo").set_input_files({
+            "name": "photo-creditee.jpg", "mimeType": "image/jpeg", "buffer": photo.body()
+        })
+        expect(citizen.locator("#preview-image")).to_be_visible()
+        expect(citizen.locator("#file-name")).to_contain_text("photo-creditee.jpg")
+        expect(citizen.locator("#description")).to_have_value("")
+        citizen.get_by_role("button", name="Utiliser ma position").click()
+        expect(citizen.locator("#position-message")).to_contain_text("Position ajoutée")
         citizen.get_by_role("button", name="Envoyer le signalement").click()
-        expect(citizen.get_by_role("heading", name="Suivi du signalement")).to_be_visible(timeout=75_000)
-        expect(citizen.locator("#analysis")).to_contain_text("Chaussée", timeout=150_000)
-        citizen.get_by_label("Catégorie retenue").select_option("trottoir")
-        citizen.get_by_role("button", name="Enregistrer la catégorie").click()
-        expect(citizen.locator("#message")).to_have_text("Catégorie enregistrée.")
+        expect(citizen.locator("#confirmation")).to_contain_text("Signalement enregistré", timeout=75_000)
+        expect(citizen.locator("#tracked-image")).to_be_visible(timeout=60_000)
+        citizen.wait_for_function("document.querySelector('#analysis')?.lang === 'en'", timeout=180_000)
+        assert citizen.locator("#analysis").inner_text().strip()
+
+        citizen.locator("#edit-description").fill(description)
+        citizen.locator("#edit-severity").select_option("moderee")
+        citizen.locator("#edit-public").check()
+        citizen.get_by_role("button", name="Enregistrer mes précisions").click()
+        expect(citizen.locator("#tracking-message")).to_have_text("Précisions enregistrées.")
+        published = citizen.get_by_role("button", name=description)
+        expect(published).to_be_visible(timeout=45_000)
+        published.click()
+        expect(citizen.locator("#detail")).to_contain_text(description)
+        citizen.wait_for_function("document.querySelector('#detail img')?.naturalWidth > 0")
+        published_path = citizen.locator("#detail img").get_attribute("src")
+        citizen.locator("#edit-public").uncheck()
+        citizen.get_by_role("button", name="Enregistrer mes précisions").click()
+        expect(published).to_have_count(0, timeout=30_000)
+        assert citizen.request.get(base + published_path).status == 404
 
         manager = browser.new_page(viewport={"width": 1200, "height": 900})
         manager.goto(base + "/gestion", wait_until="domcontentloaded", timeout=60_000)
-        # Set the password without recording the value in Playwright action diagnostics.
         manager.locator("#code").evaluate("(field, value) => { field.value = value; }", operator_code)
         manager.get_by_role("button", name="Ouvrir l’espace").click()
         panel = manager.locator("article").filter(has_text=description)
@@ -60,18 +78,14 @@ def main() -> None:
             with manager.expect_response(lambda response: "/api/gestion/incidents?after=" in response.url):
                 next_page.click()
         expect(panel).to_be_visible()
-        manager.get_by_role("button", name="Afficher la carte").click()
-        expect(manager.locator("#map .leaflet-marker-icon").first).to_be_visible(timeout=30_000)
-        expect(manager.locator("#map .leaflet-tile-loaded").first).to_be_visible(timeout=30_000)
         panel.get_by_role("button", name="Prendre en charge").click()
         panel.get_by_role("button", name="Marquer résolu").click()
         expect(panel).to_contain_text("Résolu")
-
         citizen.reload(wait_until="domcontentloaded", timeout=60_000)
         expect(citizen.locator("#intervention")).to_contain_text("Résolu")
         expect(citizen.locator("#intervention-history li")).to_have_count(3)
-        expect(citizen.get_by_label("Catégorie retenue")).to_have_value("trottoir")
-        print("OK : formulaire mobile, analyse, correction, carte, gestion et historique citoyen.")
+        expect(citizen.locator("#edit-description")).to_have_value(description)
+        print("OK : aperçu mobile, carte et photo fictive, envoi sans note, légende IA, édition, publication et retrait, gestion.")
 
 
 if __name__ == "__main__":

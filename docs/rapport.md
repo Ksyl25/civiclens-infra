@@ -4,11 +4,13 @@ Document de travail. Les éléments qui restent à vérifier seront complétés 
 
 ## 1. Contexte et objectifs
 
-CivicLens permet à un citoyen de signaler un problème urbain à partir d’une photo et d’une description, avec une position facultative. Le projet conserve la suggestion automatique et la catégorie retenue par le citoyen. L’équipe consulte et géolocalise les signalements dans un espace protégé, puis enregistre les étapes de l’intervention.
+CivicLens permet de signaler un problème urbain à partir d’une photo. La note et la position sont facultatives. Azure Vision produit une description libre et des mots-clés. La note du citoyen est conservée séparément et peut être modifiée après l’envoi. L’équipe suit les interventions dans un espace protégé.
+
+La carte publique est limitée à la Métropole européenne de Lille et affiche les signalements actifs dont la publication a été autorisée. Les points permettent d’ouvrir les fiches et les photos. Le tableau de bord compte séparément les signalements publics et les trois exemples fictifs, avec une répartition par gravité déclarée et par zone. Les photos de démonstration sont [créditées dans le dépôt applicatif](https://github.com/Ksyl25/civiclens-app/blob/main/public/demo/CREDITS.md).
 
 ## 2. Vue d’ensemble de l’architecture
 
-Le code applicatif et Terraform sont maintenus dans deux dépôts. GitHub Actions publie une image identifiée par le SHA du commit. Terraform référence son digest. Azure Container Apps exécute deux composants dans le même environnement. L’API publique accepte le signalement et dépose son identifiant dans Queue Storage. Le worker sans ingress lit la file, récupère la photo, interroge Azure AI Vision et enregistre la suggestion dans Table Storage.
+Le code applicatif et Terraform sont maintenus dans deux dépôts. GitHub Actions publie une image identifiée par le SHA du commit. Terraform référence son digest. Azure Container Apps exécute deux composants dans le même environnement. L’API publique accepte le signalement et dépose son identifiant dans Queue Storage. Le worker sans ingress lit la file, récupère la photo, interroge Azure AI Vision et enregistre la description et les mots-clés dans Table Storage.
 
 Diagramme draw.io et comparaison détaillée à compléter après intégration du stockage et du worker.
 
@@ -60,15 +62,15 @@ Chiffrage mensuel à compléter en France Central avec le registre Basic, les re
 
 Les deux premières tentatives de publication depuis l’agent ACR ont rencontré une erreur de résolution DNS pendant l’envoi. La publication depuis GitHub Actions a ensuite été vérifiée dans ACR. Azure a requis un sujet OIDC incluant les identifiants immuables de l’organisation du dépôt et du dépôt.
 
-Le parcours public a été testé dans Edge, en largeur mobile, avec une photo synthétique et une description de nid-de-poule. Le worker a terminé l’analyse. CivicLens a suggéré « Chaussée » et le choix « Trottoir » a persisté. L’espace de gestion a affiché le marqueur sur la carte, puis enregistré « En cours » et « Résolu ». Les trois statuts datés ont été vérifiés depuis le lien citoyen. Un appel de l’API de gestion sans code a renvoyé HTTP 401.
+Un premier test Edge avait vérifié le parcours mobile, la prise en charge d’un signalement et les trois statuts datés depuis le lien citoyen. Un appel de l’API de gestion sans code a renvoyé HTTP 401. Le test navigateur de la refonte couvre aussi l’envoi sans note, la description Azure Vision, la consultation de la photo fictive et le retrait d’une publication.
 
-Ce test prouve l’intégration des services. Il ne mesure pas la précision de la classification sur des photos réelles. Les statistiques de gestion portent sur la page consultée, et la carte dépend du service de tuiles OpenStreetMap.
+L’intégration de Vision ne présume pas de la précision de ses descriptions. La gravité est déclarée par l’utilisateur. Les statistiques publiques portent sur les points actifs affichables, avec une limite de 500 signalements réels. Les positions publiques sont arrondies. La carte dépend du service de tuiles OpenStreetMap.
 
 ## 10. Annexes
 
 - [Dépôt application](https://github.com/Ksyl25/civiclens-app)
 - [Dépôt infrastructure et procédure de mise en service](https://github.com/Ksyl25/civiclens-infra)
 - [Application publique](https://ca-civiclens-api.mangohill-908d262a.francecentral.azurecontainerapps.io/)
-- [Publication de l’image testée](https://github.com/Ksyl25/civiclens-app/actions/runs/47625006731)
+- [Publication de l’image de la refonte](https://github.com/Ksyl25/civiclens-app/actions/runs/47627544929)
 - [Script de vérification du parcours citoyen](../tests/smoke-citizen.ps1)
 - [Script de vérification dans le navigateur](../tests/smoke-browser.py)
