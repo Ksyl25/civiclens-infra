@@ -79,7 +79,13 @@ Le workflow de publication s’authentifie par OIDC, publie depuis `main` et exp
 
 Terraform transmet la clé de signature et le code de gestion à Key Vault avec des attributs en écriture seule. Le contrôle de l’état distant a confirmé que leurs valeurs en sont absentes. Le code de gestion donne un accès partagé aux membres habilités. Une authentification individuelle permettrait de révoquer un accès sans remplacer le code de toute l’équipe. Terraform déclare `owner`, `project` et `environment` sur les ressources compatibles. La stratégie Azure audite les ressources concernées sans les trois tags.
 
-Les trois règles Azure Monitor sont activées. Elles surveillent au moins cinq réponses HTTP 5xx en cinq minutes, plus de deux redémarrages et une mémoire moyenne supérieure à 85 % de la limite. Le tableau de bord `dash-civiclens-prod` ouvre le classeur **CivicLens - Supervision**, qui configure les requêtes, les redémarrages et la mémoire de l’API sur 24 heures. Ce classeur remplace les anciennes tuiles dont le portail ne parvenait pas à lire les métadonnées. La figure ci-dessous présente les mesures réelles extraites de l’API Azure Monitor. Aucun déclenchement volontaire n’a été réalisé sur la production.
+Les trois règles Azure Monitor sont activées. Elles surveillent au moins cinq réponses HTTP 5xx en cinq minutes, plus de deux redémarrages et une mémoire moyenne supérieure à 85 % de la limite. Le tableau de bord `dash-civiclens-prod` ouvre le classeur **CivicLens - Supervision**. Aucun déclenchement volontaire n’a été réalisé sur la production.
+
+La capture du portail Azure ci-dessous montre les métriques de l’API de production sur 24 heures le 6 décembre 2026. Le classeur affiche 612 requêtes HTTP, un maximum de 0 redémarrage et une mémoire moyenne de 165,24 Mo.
+
+![Classeur Azure Monitor CivicLens avec les trois graphiques de supervision sur 24 heures](figures/classeur-azure-monitor.png)
+
+Le relevé ci-dessous détaille une heure de mesures extraites de l’API Azure Monitor.
 
 ![Relevé de la dernière heure des métriques Azure Monitor](figures/supervision-azure.png)
 
