@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
@@ -25,6 +26,17 @@ def load_state():
 
 def save_state(path, states):
     path.write_text(json.dumps(states), encoding="utf-8")
+
+
+def save_details(page):
+    with page.expect_response(
+        lambda response: response.url == BASE + "/api/incidents/current"
+        and response.request.method == "PATCH",
+        timeout=30_000,
+    ) as save:
+        page.get_by_role("button", name="Enregistrer mes précisions").click()
+    assert save.value.ok, f"Enregistrement des précisions : HTTP {save.value.status}"
+    expect(page.locator("#tracking-message")).to_have_text("Précisions enregistrées.")
 
 
 def open_demo(page, case, api, checkpoint, states):
@@ -78,15 +90,13 @@ def open_demo(page, case, api, checkpoint, states):
         expect(page.locator("#edit-description")).to_have_value(title(case) if before else "", timeout=20_000)
     if not before or not first_submission:
         page.locator("#edit-description").fill(title(case))
-        page.get_by_role("button", name="Enregistrer mes précisions").click()
-        expect(page.locator("#tracking-message")).to_have_text("Précisions enregistrées.")
+        save_details(page)
 
     incident_id = token.split(".", 1)[0]
     flag = api.put(f"{BASE}/api/gestion/incidents/{incident_id}/demo", data={"photo": "demo-" + case["photo"]})
     assert flag.ok, f"Étiquette fictive {key} : HTTP {flag.status}"
     page.locator("#edit-public").check()
-    page.get_by_role("button", name="Enregistrer mes précisions").click()
-    expect(page.locator("#tracking-message")).to_have_text("Précisions enregistrées.")
+    save_details(page)
     if page.locator("#intervention").inner_text().endswith("Résolu"):
         print(f"{key:>2} {case['commune']} — fiche déjà résolue", flush=True)
     else:
@@ -153,7 +163,7 @@ def verify_management(browser, api, states):
         assert denied.status == 409, "Une intervention ne doit pas sauter directement à Résolu."
         progress.click()
     resolve = panel.get_by_role("button", name="Marquer résolu")
-    if not panel.get_by_text("Résolu", exact=False).is_visible():
+    if not panel.locator("p").filter(has_text=re.compile(r"^Résolu ·")).is_visible():
         expect(resolve).to_be_visible(timeout=15_000)
         resolve.click()
     expect(panel).to_contain_text("Résolu")
