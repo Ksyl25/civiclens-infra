@@ -9,9 +9,9 @@ resource "azurerm_portal_dashboard" "production" {
   tags                = azurerm_resource_group.production.tags
 
   dashboard_properties = jsonencode({
-    lenses = [{
+    lenses = { "0" = {
       order = 0
-      parts = [for index, metric in local.api_dashboard_metrics : {
+      parts = { for index, metric in local.api_dashboard_metrics : tostring(index) => {
         position = {
           x       = 0
           y       = index * 3
@@ -34,8 +34,8 @@ resource "azurerm_portal_dashboard" "production" {
             }
           }]
         }
-      }]
-    }]
+      } }
+    } }
     metadata = {}
   })
 }
