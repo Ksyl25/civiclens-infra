@@ -132,7 +132,7 @@ Le test de déploiement a été réalisé progressivement sur la production, ave
 ## 10. Annexes
 
 - [Dépôt application](https://github.com/Ksyl25/civiclens-app)
-- [Dépôt infrastructure et procédure de mise en service](https://github.com/Ksyl25/civiclens-infra)
+- [Procédure de redéploiement depuis zéro](../README.md#redéployer-depuis-zéro) et [instructions de suppression](../README.md#exploitation)
 - [Application publique](https://ca-civiclens-api.mangohill-908d262a.francecentral.azurecontainerapps.io/)
 - [Publication de la version utilisée pour les dix signalements](https://github.com/Ksyl25/civiclens-app/actions/runs/47658201842)
 - [Script de vérification du parcours citoyen](../tests/smoke-citizen.ps1)
