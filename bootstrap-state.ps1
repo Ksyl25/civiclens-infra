@@ -16,4 +16,9 @@ $role = az role assignment list --assignee $principal --scope $scope --query "[?
 if (-not $role) {
     az role assignment create --assignee-object-id $principal --assignee-principal-type User --role 'Storage Blob Data Contributor' --scope $scope -o none
 }
-terraform "-chdir=$PSScriptRoot" init -reconfigure -input=false "-backend-config=storage_account_name=$account" -backend-config=container_name=tfstate -backend-config=key=civiclens-prod.tfstate -backend-config=use_azuread_auth=true
+Push-Location $PSScriptRoot
+try {
+    terraform init -reconfigure '-input=false' "-backend-config=storage_account_name=$account" '-backend-config=container_name=tfstate' '-backend-config=key=civiclens-prod.tfstate' '-backend-config=use_azuread_auth=true'
+} finally {
+    Pop-Location
+}
