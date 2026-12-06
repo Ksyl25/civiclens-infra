@@ -6,11 +6,11 @@ resource "azurerm_user_assigned_identity" "github_publisher" {
 }
 
 resource "azurerm_federated_identity_credential" "github_publisher" {
-  name      = "civiclens-app-main"
-  parent_id = azurerm_user_assigned_identity.github_publisher.id
-  issuer    = "https://token.actions.githubusercontent.com"
-  subject   = "repo:Ksyl25/civiclens-app:ref:refs/heads/main"
-  audience  = ["api://AzureADTokenExchange"]
+  name                      = "civiclens-app-main"
+  user_assigned_identity_id = azurerm_user_assigned_identity.github_publisher.id
+  issuer                    = "https://token.actions.githubusercontent.com"
+  subject                   = "repo:Ksyl25@158053199/civiclens-app@1485473483:ref:refs/heads/main"
+  audience                  = ["api://AzureADTokenExchange"]
 }
 
 resource "azurerm_role_assignment" "github_publisher" {
