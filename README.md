@@ -16,6 +16,8 @@ Vérifier l’API avec `terraform output -raw application_url` et le chemin `/he
 
 L’accès gestion se trouve sur `/gestion`. Depuis le portail Azure, ouvrir le coffre retourné par `terraform output -raw key_vault_name`, puis **Secrets**, **civiclens-operator-key** et la version active. Afficher la valeur uniquement pour la saisir dans CivicLens. La conserver hors des captures et du rapport. Un opérateur autorisé peut aussi exécuter `./tests/smoke-management.ps1 -BaseUrl <URL> -VaultName <coffre> -PhotoPath <photo-de-test>` pour vérifier la transition complète.
 
+Le test navigateur facultatif `tests/smoke-browser.py` utilise Python avec Pillow et Playwright ainsi que Microsoft Edge. Lancer depuis un processus où `CIVICLENS_TEST_URL` contient l’URL publique et `CIVICLENS_TEST_OPERATOR_CODE` contient le code lu depuis Key Vault. Le test crée un signalement synthétique puis le résout. Il ne joint pas de donnée personnelle et n’imprime aucun code.
+
 Pour repartir de zéro, créer d’abord le registre et l’identité de publication avec `terraform apply -var-file=prod.tfvars -target=azurerm_federated_identity_credential.github_publisher -target=azurerm_role_assignment.github_publisher`. Cette application ciblée sert uniquement à publier la première image. Suivre ensuite le README du dépôt applicatif, mettre son digest dans `prod.tfvars` et lancer l’application complète du plan.
 
 Utiliser `./deploy-prod.ps1 -Destroy` avec le même backend pour préparer et confirmer la suppression des ressources de production. Le stockage d’état est géré séparément.

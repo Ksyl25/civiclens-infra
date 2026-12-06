@@ -5,3 +5,4 @@
 *.auto.tfvars
 *.auto.tfvars.json
 crash.log
+__pycache__/
