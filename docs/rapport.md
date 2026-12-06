@@ -6,7 +6,7 @@ Version du 6 décembre 2026 · Azure for Students · France Central
 
 CivicLens permet de signaler un problème urbain à partir d’une photo. La note et la position sont facultatives. Azure Vision produit une description libre et des mots-clés. La note du citoyen est conservée séparément et peut être modifiée après l’envoi. L’équipe suit les interventions dans un espace protégé.
 
-La carte publique affiche les signalements actifs dont la publication a été autorisée dans les 95 communes de la Métropole européenne de Lille. Les filtres combinent commune, gravité, statut et mots recherchés. Les fiches donnent accès à la photo et au suivi. Le tableau de bord distingue les signalements publics des trois exemples fictifs et présente les tendances sur 7 ou 30 jours. Les photos de démonstration sont [créditées dans le dépôt applicatif](https://github.com/Ksyl25/civiclens-app/blob/main/public/demo/CREDITS.md).
+La carte publique affiche les signalements actifs dont la publication a été autorisée dans les 95 communes de la Métropole européenne de Lille. Les filtres combinent commune, gravité, statut et mots recherchés. Les fiches donnent accès à la photo et au suivi. Le tableau de bord distingue les signalements publics des exemples fictifs et présente les tendances sur 7 ou 30 jours. Les photos de démonstration sont [créditées dans le dépôt applicatif](https://github.com/Ksyl25/civiclens-app/blob/main/public/demo/CREDITS.md).
 
 ## 2. Vue d’ensemble de l’architecture
 
@@ -107,6 +107,18 @@ Le test Edge en largeur mobile a vérifié l’ouverture d’une fiche fictive e
 
 Le test de la version finale a aussi vérifié le filtre Roubaix, l’agrandissement de la photo, l’affichage de la période de 30 jours et la présence de la description traduite en français avec accès à l’original. Une confirmation répétée depuis le même navigateur a été refusée comme doublon. Le gestionnaire a masqué la fiche, et sa photo publique a renvoyé HTTP 404 jusqu’à la levée du masquage. Le signalement de test a ensuite été retiré de la carte et résolu.
 
+### Démonstration avec dix signalements
+
+Le scénario Edge a créé dix fiches dans dix communes, en alternant mobile et ordinateur. Cinq fiches ont reçu une note avant l’envoi et cinq après l’analyse. Les dix ont produit une description française, une photo consultable et un lien de suivi privé. Le scénario a vérifié le refus d’un fichier non image, le refus de l’accès gestion anonyme ou avec un code erroné, la lecture de la photo par un opérateur, le masquage réversible et le refus d’une transition directe de « Nouveau » à « Résolu ». Les fiches sont identifiées comme fictives et exclues des statistiques réelles.
+
+| État après le test | Nombre | Où consulter les fiches |
+|---|---:|---|
+| Nouveau | 6 | Carte publique et gestion |
+| En cours | 3 | Carte publique et gestion |
+| Résolu | 1 | Gestion et suivi citoyen |
+
+La revue a montré que l’espace de gestion ne permettait pas de consulter la photo avant de masquer une fiche. Un aperçu protégé a été ajouté et validé. Le scénario attend maintenant la réponse du serveur avant de vérifier la publication sur la carte afin d’éviter de confondre deux confirmations successives.
+
 Azure Vision renvoie la description d’origine en anglais. Le worker utilise Azure Translator pour fournir une version française et conserve l’original. Si la traduction est indisponible, la version originale reste affichable. Les anciennes fiches ne sont pas retraitées automatiquement. La gravité est déclarée par le citoyen. Les statistiques sont limitées à 500 fiches publiées et le délai médian utilise les dates réellement enregistrées. Les confirmations s’appuient sur un identifiant de navigateur et évitent les doublons ordinaires. Elles ne constituent pas une identité vérifiée. Le gestionnaire peut masquer une fiche et sa photo sans perdre le suivi privé.
 
 Le test de déploiement a été réalisé progressivement sur la production, avec convergence Terraform vérifiée. Un second environnement complet n’a pas été recréé en parallèle, compte tenu du quota disponible et du coût fixe des points privés. Le rapport et les dépôts sont accessibles publiquement. Leur remise au professeur reste une étape de l’équipe.
@@ -116,6 +128,7 @@ Le test de déploiement a été réalisé progressivement sur la production, ave
 - [Dépôt application](https://github.com/Ksyl25/civiclens-app)
 - [Dépôt infrastructure et procédure de mise en service](https://github.com/Ksyl25/civiclens-infra)
 - [Application publique](https://ca-civiclens-api.mangohill-908d262a.francecentral.azurecontainerapps.io/)
-- [Publication de la version finale](https://github.com/Ksyl25/civiclens-app/actions/runs/47643170105)
+- [Publication de la version utilisée pour les dix signalements](https://github.com/Ksyl25/civiclens-app/actions/runs/47658201842)
 - [Script de vérification du parcours citoyen](../tests/smoke-citizen.ps1)
 - [Script de vérification dans le navigateur](../tests/smoke-browser.py)
+- [Scénario de création et de gestion des dix fiches](../tests/seed-demo-browser.py)
