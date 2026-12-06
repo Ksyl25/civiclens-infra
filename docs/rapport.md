@@ -165,6 +165,7 @@ Le rapport et les dépôts sont accessibles publiquement. Leur remise au profess
 - [Dépôt application](https://github.com/Ksyl25/civiclens-app)
 - [Procédure de redéploiement depuis zéro](../README.md#redéployer-depuis-zéro) et [instructions de suppression](../README.md#exploitation)
 - [Application publique](https://ca-civiclens-api.mangohill-908d262a.francecentral.azurecontainerapps.io/)
+- [Vidéo de démonstration de CivicLens](https://github.com/Ksyl25/civiclens-infra/releases/tag/demo-civiclens) (MP4, 1 min 35 s)
 - [Publication de la version utilisée pour les dix signalements](https://github.com/Ksyl25/civiclens-app/actions/runs/47658201842)
 - [Script de vérification du parcours citoyen](../tests/smoke-citizen.ps1)
 - [Script de vérification dans le navigateur](../tests/smoke-browser.py)
