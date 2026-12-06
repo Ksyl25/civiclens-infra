@@ -14,6 +14,20 @@ variable "tracking_key_version" {
   description = "Incrémenter lors de la rotation volontaire de la clé de suivi."
 }
 
+variable "operator_key" {
+  type        = string
+  sensitive   = true
+  ephemeral   = true
+  default     = null
+  description = "Code de gestion aléatoire sur 32 octets encodé en Base64."
+}
+
+variable "operator_key_version" {
+  type        = number
+  default     = 1
+  description = "Incrémenter pour renouveler le code de gestion."
+}
+
 resource "azurerm_key_vault" "production" {
   name                       = format("kv-civiclens-%s", substr(replace(var.subscription_id, "-", ""), 0, 10))
   resource_group_name        = azurerm_resource_group.production.name
@@ -46,6 +60,27 @@ resource "azurerm_role_assignment" "api_tracking_key" {
   role_definition_name = "Key Vault Secrets User"
   principal_id         = azurerm_user_assigned_identity.api.principal_id
   principal_type       = "ServicePrincipal"
+}
+
+resource "azurerm_key_vault_secret" "operator" {
+  name             = "civiclens-operator-key"
+  key_vault_id     = azurerm_key_vault.production.id
+  value_wo         = var.operator_key
+  value_wo_version = var.operator_key_version
+  tags             = azurerm_resource_group.production.tags
+
+  depends_on = [azurerm_role_assignment.vault_operator]
+}
+
+resource "azurerm_role_assignment" "api_operator_key" {
+  scope                = format("%s/secrets/%s", azurerm_key_vault.production.id, azurerm_key_vault_secret.operator.name)
+  role_definition_name = "Key Vault Secrets User"
+  principal_id         = azurerm_user_assigned_identity.api.principal_id
+  principal_type       = "ServicePrincipal"
+}
+
+output "key_vault_name" {
+  value = azurerm_key_vault.production.name
 }
 
 locals {

@@ -97,6 +97,7 @@ resource "azurerm_container_app" "api" {
     azurerm_role_assignment.api_pull,
     azurerm_role_assignment.api_data,
     azurerm_role_assignment.api_tracking_key,
+    azurerm_role_assignment.api_operator_key,
     azurerm_private_endpoint.storage,
   ]
 }
