@@ -4,7 +4,7 @@ Document de travail. Les éléments qui restent à vérifier seront complétés 
 
 ## 1. Contexte et objectifs
 
-CivicLens permet à un citoyen de signaler un problème urbain à partir d’une photo et d’une description. Le parcours prévu conserve la suggestion automatique et la catégorie retenue par le citoyen afin que l’équipe puisse analyser les corrections.
+CivicLens permet à un citoyen de signaler un problème urbain à partir d’une photo et d’une description, avec une position facultative. Le projet conserve la suggestion automatique et la catégorie retenue par le citoyen. L’équipe consulte et géolocalise les signalements dans un espace protégé, puis enregistre les étapes de l’intervention.
 
 ## 2. Vue d’ensemble de l’architecture
 
@@ -44,11 +44,11 @@ Le workflow de publication s’authentifie par OIDC, publie depuis `main` et exp
 | Identité | Permissions |
 |---|---|
 | GitHub Actions | Publication d’images au niveau du registre (`AcrPush`) depuis la branche `main`. |
-| API | Lecture d’images ACR, écriture des photos et fiches, émission de messages et lecture du seul secret de signature. |
+| API | Lecture d’images ACR, accès aux photos et aux fiches, émission de messages et lecture des deux secrets dédiés à la signature et à la gestion. |
 | Worker | Lecture d’images ACR et des photos, consommation des messages, mise à jour des résultats dans Table Storage et appel de Vision via Entra ID. |
 | Opérateur Terraform | Gestion des secrets au niveau du coffre pour créer et faire tourner la clé de suivi. |
 
-Terraform transmet la clé à Key Vault avec un attribut en écriture seule. Le contrôle de l’état distant a confirmé que la valeur n’y apparaît pas. Terraform déclare `owner`, `project` et `environment` sur les ressources compatibles. La stratégie Azure audite les ressources concernées sans les trois tags.
+Terraform transmet la clé de signature et le code de gestion à Key Vault avec des attributs en écriture seule. Le contrôle de l’état distant a confirmé que leurs valeurs en sont absentes. Le code de gestion donne un accès partagé aux membres habilités. Une authentification individuelle permettrait de révoquer un accès sans remplacer le code de toute l’équipe. Terraform déclare `owner`, `project` et `environment` sur les ressources compatibles. La stratégie Azure audite les ressources concernées sans les trois tags.
 
 Les trois règles Azure Monitor suivent les erreurs HTTP 5xx, les redémarrages et la mémoire de l’API. Un tableau de bord Azure regroupe le trafic, les redémarrages et l’utilisation mémoire. La capture du tableau de bord et le test de déclenchement restent à ajouter.
 
@@ -60,12 +60,15 @@ Chiffrage mensuel à compléter en France Central avec le registre Basic, les re
 
 Les deux premières tentatives de publication depuis l’agent ACR ont rencontré une erreur de résolution DNS pendant l’envoi. La publication depuis GitHub Actions a ensuite été vérifiée dans ACR. Azure a requis un sujet OIDC incluant les identifiants immuables de l’organisation du dépôt et du dépôt.
 
-Le parcours public a été testé avec une photo synthétique et une description de nid-de-poule. L’API a répondu au contrôle de santé, le worker a terminé l’analyse, CivicLens a suggéré « Chaussée » et la correction vers « Trottoir » était toujours présente à la relecture. Ce test prouve l’intégration des services. Il ne mesure pas la précision de la classification sur des photos réelles. L’espace de gestion des interventions reste à développer.
+Le parcours public a été testé dans Edge, en largeur mobile, avec une photo synthétique et une description de nid-de-poule. Le worker a terminé l’analyse. CivicLens a suggéré « Chaussée » et le choix « Trottoir » a persisté. L’espace de gestion a affiché le marqueur sur la carte, puis enregistré « En cours » et « Résolu ». Les trois statuts datés ont été vérifiés depuis le lien citoyen. Un appel de l’API de gestion sans code a renvoyé HTTP 401.
+
+Ce test prouve l’intégration des services. Il ne mesure pas la précision de la classification sur des photos réelles. Les statistiques de gestion portent sur la page consultée, et la carte dépend du service de tuiles OpenStreetMap.
 
 ## 10. Annexes
 
 - [Dépôt application](https://github.com/Ksyl25/civiclens-app)
 - [Dépôt infrastructure et procédure de mise en service](https://github.com/Ksyl25/civiclens-infra)
 - [Application publique](https://ca-civiclens-api.mangohill-908d262a.francecentral.azurecontainerapps.io/)
-- [Publication de l’image testée](https://github.com/Ksyl25/civiclens-app/actions/runs/47623256788)
+- [Publication de l’image testée](https://github.com/Ksyl25/civiclens-app/actions/runs/47625006731)
 - [Script de vérification du parcours citoyen](../tests/smoke-citizen.ps1)
+- [Script de vérification dans le navigateur](../tests/smoke-browser.py)
