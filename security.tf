@@ -98,6 +98,7 @@ locals {
     table  = { scope = local.table_scope, role = "Storage Table Data Contributor" }
     queue  = { scope = local.queue_scope, role = "Storage Queue Data Message Processor" }
     vision = { scope = azurerm_cognitive_account.vision.id, role = "Cognitive Services User" }
+    text   = { scope = azurerm_cognitive_account.translator.id, role = "Cognitive Services User" }
     acr    = { scope = azurerm_container_registry.production.id, role = "AcrPull" }
   }
 }
