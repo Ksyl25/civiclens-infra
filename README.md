@@ -8,11 +8,13 @@ Pour contrôler la configuration localement, exécuter `terraform fmt -check -re
 
 Depuis PowerShell 7, sélectionner l’abonnement dans Azure CLI puis lancer `./bootstrap-state.ps1`. Le script initialise le conteneur d’état privé et versionné, avec accès via Microsoft Entra ID. Le backend Azure verrouille les opérations d’écriture par bail Blob.
 
-Lancer `./deploy-prod.ps1` pour préparer et appliquer le plan après lecture. Le script fournit une clé aléatoire à Terraform via une variable éphémère. L’attribut AzureRM en écriture seule crée la valeur dans Key Vault. La valeur n’est pas enregistrée dans le plan ni dans l’état. Le numéro de version pilote les rotations volontaires. Après une rotation, les anciens liens deviennent invalides au redémarrage de l’API.
+Lancer `./deploy-prod.ps1` pour préparer et appliquer le plan après lecture. Le script fournit deux clés aléatoires à Terraform via des variables éphémères. Les attributs AzureRM en écriture seule enregistrent les valeurs dans Key Vault. Les valeurs sont absentes du plan et de l’état. Les numéros de version pilotent les rotations volontaires. Redémarrer la révision de l’API après une rotation. Une rotation de la clé de suivi invalide les anciens liens.
 
-Utiliser `./deploy-prod.ps1 -PlanOnly` pour contrôler les écarts. Le fournisseur exige la variable éphémère même lors d’un plan sans changement. La valeur de la clé active est conservée tant que `tracking_key_version` reste identique.
+Utiliser `./deploy-prod.ps1 -PlanOnly` pour contrôler les écarts. Le fournisseur exige les variables éphémères même lors d’un plan sans changement. Les valeurs actives sont conservées tant que `tracking_key_version` et `operator_key_version` restent identiques.
 
 Vérifier l’API avec `terraform output -raw application_url` et le chemin `/healthz`. Tester le parcours métier depuis la page d’accueil ou en exécutant `./tests/smoke-citizen.ps1 -BaseUrl <URL> -PhotoPath <photo-de-test>`. Le test crée un signalement dans l’environnement cible.
+
+L’accès gestion se trouve sur `/gestion`. Depuis le portail Azure, ouvrir le coffre retourné par `terraform output -raw key_vault_name`, puis **Secrets**, **civiclens-operator-key** et la version active. Afficher la valeur uniquement pour la saisir dans CivicLens. La conserver hors des captures et du rapport. Un opérateur autorisé peut aussi exécuter `./tests/smoke-management.ps1 -BaseUrl <URL> -VaultName <coffre> -PhotoPath <photo-de-test>` pour vérifier la transition complète.
 
 Pour repartir de zéro, créer d’abord le registre et l’identité de publication avec `terraform apply -var-file=prod.tfvars -target=azurerm_federated_identity_credential.github_publisher -target=azurerm_role_assignment.github_publisher`. Cette application ciblée sert uniquement à publier la première image. Suivre ensuite le README du dépôt applicatif, mettre son digest dans `prod.tfvars` et lancer l’application complète du plan.
 

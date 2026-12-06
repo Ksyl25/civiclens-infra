@@ -13,6 +13,8 @@ try {
     $key = [byte[]]::new(32)
     [System.Security.Cryptography.RandomNumberGenerator]::Fill($key)
     $env:TF_VAR_tracking_key = [Convert]::ToBase64String($key)
+    [System.Security.Cryptography.RandomNumberGenerator]::Fill($key)
+    $env:TF_VAR_operator_key = [Convert]::ToBase64String($key)
     [Array]::Clear($key, 0, $key.Length)
 
     $planArguments = @('-input=false', '-var-file=prod.tfvars', '-out=prod.tfplan')
@@ -23,5 +25,6 @@ try {
     }
 } finally {
     Remove-Item Env:TF_VAR_tracking_key -ErrorAction SilentlyContinue
+    Remove-Item Env:TF_VAR_operator_key -ErrorAction SilentlyContinue
     Pop-Location
 }
