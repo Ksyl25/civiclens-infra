@@ -1,5 +1,15 @@
 locals {
-  api_dashboard_metrics = ["Requests", "RestartCount", "WorkingSetBytes"]
+  api_dashboard_metrics = [
+    { name = "Requests", label = "Requêtes HTTP", aggregation = 1 },
+    { name = "RestartCount", label = "Redémarrages", aggregation = 3 },
+    { name = "WorkingSetBytes", label = "Mémoire utilisée", aggregation = 4 },
+  ]
+
+  api_metric_resource = {
+    id                 = azurerm_container_app.api.id
+    resourceType       = "Microsoft.App/containerApps"
+    isMdmMetricEnabled = true
+  }
 }
 
 resource "azurerm_portal_dashboard" "production" {
@@ -23,16 +33,20 @@ resource "azurerm_portal_dashboard" "production" {
           inputs = [{
             name = "queryInputs"
             value = {
-              id        = azurerm_container_app.api.id
-              chartType = 0
-              timespan  = { duration = "PT1H" }
+              id               = azurerm_container_app.api.id
+              resourceMetadata = local.api_metric_resource
+              chartType        = 0
+              timespan         = { duration = "PT24H" }
               metrics = [{
-                name       = metric
-                resourceId = azurerm_container_app.api.id
-                namespace  = "Microsoft.App/containerapps"
+                name             = metric.name
+                resourceId       = azurerm_container_app.api.id
+                resourceMetadata = local.api_metric_resource
+                namespace        = "Microsoft.App/containerapps"
+                aggregationType  = metric.aggregation
               }]
             }
           }]
+          settings = { content = { title = metric.label } }
         }
       } }
     } }
