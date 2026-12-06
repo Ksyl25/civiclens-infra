@@ -1,0 +1,12 @@
+[
+  {"id":1,"commune":"Lille","lat":50.6292,"lon":3.0573,"photo":"chaussee","severity":"elevee","note":"Nid-de-poule sur le passage des vélos."},
+  {"id":2,"commune":"Roubaix","lat":50.6901,"lon":3.1736,"photo":"dechets","severity":"moderee","note":"Dépôt de déchets au bord du passage piéton."},
+  {"id":3,"commune":"Tourcoing","lat":50.7239,"lon":3.1612,"photo":"trottoir","severity":"elevee","note":"Dalles de trottoir fendues sur un chemin fréquenté."},
+  {"id":4,"commune":"Villeneuve-d’Ascq","lat":50.6194,"lon":3.1457,"photo":"chaussee","severity":"moderee","note":"Défaut de chaussée près d’une intersection."},
+  {"id":5,"commune":"Marcq-en-Barœul","lat":50.6696,"lon":3.0961,"photo":"trottoir","severity":"faible","note":"Surface du trottoir irrégulière par endroits."},
+  {"id":6,"commune":"Lambersart","lat":50.6467,"lon":3.0229,"photo":"dechets","severity":"moderee","note":"Objets abandonnés le long d’un chemin."},
+  {"id":7,"commune":"Wasquehal","lat":50.6709,"lon":3.1306,"photo":"chaussee","severity":"non_evaluee","note":"Trou visible dans le revêtement de la voie."},
+  {"id":8,"commune":"Loos","lat":50.6155,"lon":3.0154,"photo":"trottoir","severity":"moderee","note":"Trottoir fissuré le long du parcours piéton."},
+  {"id":9,"commune":"La Madeleine","lat":50.655,"lon":3.072,"photo":"dechets","severity":"faible","note":"Déchets éparpillés sur le bord du chemin."},
+  {"id":10,"commune":"Wattrelos","lat":50.7008,"lon":3.2155,"photo":"chaussee","severity":"elevee","note":"Cavité dans le revêtement près du bord de la chaussée."}
+]
