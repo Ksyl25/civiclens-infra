@@ -1,3 +1,8 @@
+param(
+    [switch] $PlanOnly,
+    [switch] $Destroy
+)
+
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $true
 
@@ -10,8 +15,10 @@ try {
     $env:TF_VAR_tracking_key = [Convert]::ToBase64String($key)
     [Array]::Clear($key, 0, $key.Length)
 
-    terraform plan '-input=false' '-var-file=prod.tfvars' '-out=prod.tfplan'
-    if ((Read-Host 'Saisir APPLIQUER après lecture du plan') -ceq 'APPLIQUER') {
+    $planArguments = @('-input=false', '-var-file=prod.tfvars', '-out=prod.tfplan')
+    if ($Destroy) { $planArguments += '-destroy' }
+    terraform plan @planArguments
+    if (-not $PlanOnly -and (Read-Host 'Saisir APPLIQUER après lecture du plan') -ceq 'APPLIQUER') {
         terraform apply '-input=false' prod.tfplan
     }
 } finally {

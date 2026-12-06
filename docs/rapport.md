@@ -8,7 +8,7 @@ CivicLens permet à un citoyen de signaler un problème urbain à partir d’une
 
 ## 2. Vue d’ensemble de l’architecture
 
-Le code applicatif et Terraform sont maintenus dans deux dépôts. GitHub Actions publie une image identifiée par le SHA du commit. Terraform sélectionne une image par son digest et configure l’API publique sur Azure Container Apps. Le traitement asynchrone sera ajouté dans le même environnement.
+Le code applicatif et Terraform sont maintenus dans deux dépôts. GitHub Actions publie une image identifiée par le SHA du commit. Terraform référence son digest. Azure Container Apps exécute deux composants dans le même environnement. L’API publique accepte le signalement et dépose son identifiant dans Queue Storage. Le worker sans ingress lit la file, récupère la photo, interroge Azure AI Vision et enregistre la suggestion dans Table Storage.
 
 Diagramme draw.io et comparaison détaillée à compléter après intégration du stockage et du worker.
 
@@ -16,15 +16,15 @@ Diagramme draw.io et comparaison détaillée à compléter après intégration d
 
 L’état Terraform utilise un conteneur Blob dédié, privé et versionné, avec réplication LRS. Le backend s’authentifie via Microsoft Entra ID et verrouille l’état par bail Blob.
 
-Le compte applicatif standard LRS est distinct du backend Terraform. Les photos vont dans Blob Storage et expirent après 30 jours. Les fiches restent dans Table Storage et les messages de traitement passent par Queue Storage. Un point de terminaison privé et une zone DNS par service permettent un accès depuis le VNet. L’utilisation par l’API et le worker reste à vérifier avec leurs accès RBAC.
+Le compte applicatif standard LRS est distinct du backend Terraform. Les photos vont dans Blob Storage et expirent après 30 jours. Les fiches restent dans Table Storage et les messages de traitement passent par Queue Storage. Un point de terminaison privé et une zone DNS par service permettent un accès depuis le VNet. Le test de production a exercé ces accès avec les identités de l’API et du worker. La réplication locale limite le coût de la démonstration et expose les données à une panne régionale.
 
 ## 4. Conception du calcul
 
-Le profil Consumption peut ramener l’API à zéro réplique et monter jusqu’à deux. Une première requête après une période inactive peut subir un démarrage à froid. Il reste à mesurer ce délai et à définir le déclenchement du worker.
+Le profil Consumption peut ramener l’API à zéro réplique et monter jusqu’à deux. Une première requête après une période inactive peut subir un démarrage à froid. Le worker utilise une réplique permanente et interroge la file toutes les cinq secondes lorsqu’elle est vide. Ce choix simplifie la démonstration, au prix d’une consommation résiduelle en veille. Une mise à l’échelle événementielle sur la profondeur de la file permettrait d’économiser cette consommation.
 
 ## 5. Conception du réseau
 
-Le VNet `10.20.0.0/16` contient `10.20.0.0/24` pour Container Apps et `10.20.1.0/24` pour les futurs points de terminaison privés. L’API accepte le trafic entrant en HTTPS.
+Le VNet `10.20.0.0/16` contient `10.20.0.0/24` pour Container Apps et `10.20.1.0/24` pour les points de terminaison privés. L’API accepte le trafic entrant en HTTPS. Vision et Key Vault utilisent leurs points de terminaison de service accessibles depuis Internet, avec authentification Microsoft Entra ID.
 
 | Priorité NSG données | Source | Port de destination | Action |
 |---|---|---|---|
@@ -41,9 +41,16 @@ Le workflow de publication s’authentifie par OIDC, publie depuis `main` et exp
 
 ## 7. Sécurité, gouvernance et supervision
 
-L’identité de publication dispose de `AcrPush` au niveau du registre. L’identité de l’API dispose de `AcrPull` au même périmètre. Terraform déclare `owner`, `project` et `environment` sur les ressources compatibles. La stratégie Azure marque les ressources concernées sans les trois tags comme non conformes.
+| Identité | Permissions |
+|---|---|
+| GitHub Actions | Publication d’images au niveau du registre (`AcrPush`) depuis la branche `main`. |
+| API | Lecture d’images ACR, écriture des photos et fiches, émission de messages et lecture du seul secret de signature. |
+| Worker | Lecture d’images ACR et des photos, consommation des messages, mise à jour des résultats dans Table Storage et appel de Vision via Entra ID. |
+| Opérateur Terraform | Gestion des secrets au niveau du coffre pour créer et faire tourner la clé de suivi. |
 
-Les trois règles Azure Monitor suivent les erreurs HTTP 5xx, les redémarrages et la mémoire de l’API. Un tableau de bord Azure regroupe le trafic, les redémarrages et l’utilisation mémoire. La capture du tableau de bord et le test de déclenchement restent à ajouter. Key Vault et la matrice des accès aux données restent à compléter.
+Terraform transmet la clé à Key Vault avec un attribut en écriture seule. Le contrôle de l’état distant a confirmé que la valeur n’y apparaît pas. Terraform déclare `owner`, `project` et `environment` sur les ressources compatibles. La stratégie Azure audite les ressources concernées sans les trois tags.
+
+Les trois règles Azure Monitor suivent les erreurs HTTP 5xx, les redémarrages et la mémoire de l’API. Un tableau de bord Azure regroupe le trafic, les redémarrages et l’utilisation mémoire. La capture du tableau de bord et le test de déclenchement restent à ajouter.
 
 ## 8. Analyse des coûts
 
@@ -53,7 +60,12 @@ Chiffrage mensuel à compléter en France Central avec le registre Basic, les re
 
 Les deux premières tentatives de publication depuis l’agent ACR ont rencontré une erreur de résolution DNS pendant l’envoi. La publication depuis GitHub Actions a ensuite été vérifiée dans ACR. Azure a requis un sujet OIDC incluant les identifiants immuables de l’organisation du dépôt et du dépôt.
 
+Le parcours public a été testé avec une photo synthétique et une description de nid-de-poule. L’API a répondu au contrôle de santé, le worker a terminé l’analyse, CivicLens a suggéré « Chaussée » et la correction vers « Trottoir » était toujours présente à la relecture. Ce test prouve l’intégration des services. Il ne mesure pas la précision de la classification sur des photos réelles. L’espace de gestion des interventions reste à développer.
+
 ## 10. Annexes
 
 - [Dépôt application](https://github.com/Ksyl25/civiclens-app)
 - [Dépôt infrastructure et procédure de mise en service](https://github.com/Ksyl25/civiclens-infra)
+- [Application publique](https://ca-civiclens-api.mangohill-908d262a.francecentral.azurecontainerapps.io/)
+- [Publication de l’image testée](https://github.com/Ksyl25/civiclens-app/actions/runs/47623256788)
+- [Script de vérification du parcours citoyen](../tests/smoke-citizen.ps1)
