@@ -9,7 +9,7 @@ from playwright.sync_api import expect, sync_playwright
 def main() -> None:
     base = os.environ["CIVICLENS_TEST_URL"].rstrip("/")
     operator_code = os.environ.pop("CIVICLENS_TEST_OPERATOR_CODE")
-    description = f"Vérification navigateur {uuid4().hex[:6]}. Signalement de test."
+    description = f"Exemple fictif · vérification navigateur {uuid4().hex[:6]}."
 
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(channel=os.getenv("CIVICLENS_BROWSER", "msedge"))
@@ -25,6 +25,8 @@ def main() -> None:
         demo_marker = citizen.locator(".leaflet-marker-icon.demo").first
         expect(demo_marker).to_be_visible(timeout=30_000)
         demo_marker.click()
+        if citizen.locator("#detail button").count():
+            citizen.locator("#detail button").first.click()
         expect(citizen.locator("#detail .badge")).to_have_text("Exemple fictif")
         expect(citizen.locator("#detail img")).to_be_visible()
         citizen.wait_for_function("document.querySelector('#detail img').naturalWidth > 0")
