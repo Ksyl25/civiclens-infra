@@ -71,6 +71,6 @@ L’intégration de Vision ne présume pas de la précision de ses descriptions.
 - [Dépôt application](https://github.com/Ksyl25/civiclens-app)
 - [Dépôt infrastructure et procédure de mise en service](https://github.com/Ksyl25/civiclens-infra)
 - [Application publique](https://ca-civiclens-api.mangohill-908d262a.francecentral.azurecontainerapps.io/)
-- [Publication de l’image de la refonte](https://github.com/Ksyl25/civiclens-app/actions/runs/47627544929)
+- [Publication de l’image de la carte publique](https://github.com/Ksyl25/civiclens-app/actions/runs/47628095632)
 - [Script de vérification du parcours citoyen](../tests/smoke-citizen.ps1)
 - [Script de vérification dans le navigateur](../tests/smoke-browser.py)

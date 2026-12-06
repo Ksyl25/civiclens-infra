@@ -1,1 +1,1 @@
-api_image_digest = "sha256:f67060be41e3fa6e396d279be40356a996891b34e008e8f6caea9f93b9dbefc3"
+api_image_digest = "sha256:8fee898f76dff99fd444d7aa9fc64705a1c895af235d299df1a2feeb12e1ace5"
