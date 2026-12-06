@@ -4,9 +4,22 @@ Version du 6 décembre 2026 · Azure for Students · France Central
 
 ## 1. Contexte et objectifs
 
-CivicLens permet de signaler un problème urbain à partir d’une photo. La note et la position sont facultatives. Azure Vision produit une description libre et des mots-clés. La note du citoyen est conservée séparément et peut être modifiée après l’envoi. L’équipe suit les interventions dans un espace protégé.
+En voyant un nid-de-poule, un dépôt de déchets ou un obstacle sur un trottoir, un habitant peut prendre une photo immédiatement. Au moment du signalement, il lui faut encore décrire le problème, indiquer où il se trouve et, plus tard, retrouver les informations sur sa prise en charge. De son côté, une équipe de gestion a besoin d’une fiche exploitable et d’un historique pour suivre l’intervention. CivicLens réunit ces étapes dans une application web de démonstration, à l’échelle des 95 communes de la Métropole européenne de Lille (MEL).
 
-La carte publique affiche les signalements actifs dont la publication a été autorisée dans les 95 communes de la Métropole européenne de Lille. Les filtres combinent commune, gravité, statut et mots recherchés. Les fiches donnent accès à la photo et au suivi. Le tableau de bord distingue les signalements publics des exemples fictifs et présente les tendances sur 7 ou 30 jours. Les photos de démonstration sont [créditées dans le dépôt applicatif](https://github.com/Ksyl25/civiclens-app/blob/main/public/demo/CREDITS.md).
+L’application sert d’interface entre **le déclarant**, qui transmet et suit son signalement, **les autres habitants**, qui peuvent consulter les incidents actifs rendus publics, et **le gestionnaire**, qui examine les fiches et actualise leur statut. Dans ce prototype académique, l’espace de gestion est utilisé par l’équipe projet. Une intégration aux services municipaux serait une étape distincte avant un usage opérationnel.
+
+### Objectifs fonctionnels
+
+- **Réduire l’effort au moment du signalement.** Une photo suffit pour enregistrer une fiche et obtenir une confirmation et un lien de suivi privé. La note, la position et la gravité sont facultatives. Le déclarant peut ajouter ou modifier sa note après l’envoi.
+- **Produire une description exploitable.** Azure AI Vision génère une description libre et des mots-clés à partir de la photo. Azure Translator fournit une version française quand la traduction est disponible. La description automatique et le commentaire du déclarant restent distincts. L’enregistrement de la fiche précède l’analyse afin que le déclarant puisse poursuivre même si celle-ci prend du temps.
+- **Rendre les signalements actifs consultables.** Un déclarant peut autoriser la publication d’un signalement géolocalisé dans la MEL. La carte affiche les points publiés et permet de filtrer par commune, gravité, statut ou mot recherché. Chaque point ouvre une fiche avec sa photo et ses informations de suivi. Les visiteurs peuvent confirmer que le problème est toujours présent.
+- **Suivre le traitement et donner une vue d’ensemble.** Le gestionnaire consulte la photo, peut masquer une publication et fait évoluer la fiche de « Nouveau » à « En cours », puis à « Résolu ». Le déclarant retrouve ces étapes via son lien privé. Le tableau de bord regroupe les points affichés par commune et gravité. Il présente aussi l’évolution des signalements publics sur 7 ou 30 jours et le délai médian de résolution sur la période. Les exemples fictifs sont identifiés et exclus des compteurs publics et de l’historique. [Crédits des photos de démonstration](https://github.com/Ksyl25/civiclens-app/blob/main/public/demo/CREDITS.md)
+
+### Objectifs cloud du projet
+
+- **Déployer et reproduire l’architecture sur Azure.** Terraform déclare le réseau, le stockage et les services de calcul. GitHub Actions vérifie les deux dépôts et publie l’image Docker dans Azure Container Registry. La procédure de redéploiement décrit les étapes depuis la préparation de l’abonnement jusqu’à la vérification de l’API.
+- **Séparer la disponibilité du formulaire du traitement des photos.** L’API enregistre le signalement et confie l’analyse à un worker par une file d’attente. Cette séparation permet de relancer un traitement en échec et de faire évoluer indépendamment les deux composants.
+- **Protéger les données et pouvoir exploiter le service.** Le stockage des photos, fiches et messages reste privé. Les identités managées et Key Vault encadrent l’accès aux données et aux secrets. Azure Monitor et Log Analytics fournissent des métriques, des alertes et des journaux pour suivre le fonctionnement en production.
 
 ## 2. Vue d’ensemble de l’architecture
 
@@ -107,7 +120,13 @@ Le socle chiffré représente **environ 35 à 51 USD par mois**, avant franchise
 
 ## 9. Limites et enseignements
 
+### Difficultés rencontrées et enseignements
+
 Les deux premières tentatives de publication depuis l’agent ACR ont rencontré une erreur de résolution DNS pendant l’envoi. La publication depuis GitHub Actions a ensuite été vérifiée dans ACR. Azure a requis un sujet OIDC incluant les identifiants immuables de l’organisation du dépôt et du dépôt.
+
+Les premières tuiles de métriques du tableau de bord Azure affichaient une erreur de rendu malgré le déploiement Terraform. Le passage à un classeur Azure Monitor a permis de vérifier les trois courbes avec des données réelles dans le portail. Cet incident a montré qu’il fallait contrôler aussi le rendu des ressources utilisées pendant la démonstration.
+
+### Validation des principaux parcours
 
 Le test Edge en largeur mobile a vérifié l’ouverture d’une fiche fictive et le chargement de sa photo. Le dépôt d’une photo réelle créditée, sans note initiale, a déclenché l’analyse. Une description Azure Vision est apparue dans le suivi. L’ajout d’une note après l’analyse, la publication volontaire sur la carte et l’ouverture de la photo par son point ont fonctionné. Après retrait, le point a disparu et l’URL publique de la photo a renvoyé HTTP 404. La prise en charge et la résolution sont apparues dans l’historique citoyen. Un appel de l’API de gestion sans code a renvoyé HTTP 401.
 
@@ -125,9 +144,21 @@ Le scénario Edge a créé dix fiches dans dix communes, en alternant mobile et 
 
 La revue a montré que l’espace de gestion ne permettait pas de consulter la photo avant de masquer une fiche. Un aperçu protégé a été ajouté et validé. Le scénario attend maintenant la réponse du serveur avant de vérifier la publication sur la carte afin d’éviter de confondre deux confirmations successives.
 
-Azure Vision renvoie la description d’origine en anglais. Le worker utilise Azure Translator pour fournir une version française et conserve l’original. Si la traduction est indisponible, la version originale reste affichable. Les anciennes fiches ne sont pas retraitées automatiquement. La gravité est déclarée par le citoyen. Les statistiques sont limitées à 500 fiches publiées et le délai médian utilise les dates réellement enregistrées. Les confirmations s’appuient sur un identifiant de navigateur et évitent les doublons ordinaires. Elles ne constituent pas une identité vérifiée. Le gestionnaire peut masquer une fiche et sa photo sans perdre le suivi privé.
+### Faiblesses actuelles et améliorations envisagées
 
-Le test de déploiement a été réalisé progressivement sur la production, avec convergence Terraform vérifiée. Un second environnement complet n’a pas été recréé en parallèle, compte tenu du quota disponible et du coût fixe des points privés. Le rapport et les dépôts sont accessibles publiquement. Leur remise au professeur reste une étape de l’équipe.
+| Sujet | Limite actuelle et conséquence | Amélioration envisagée |
+|---|---|---|
+| Gestion et responsabilité | Toute l’équipe utilise le même code de gestion. Une modification de statut n’est pas attribuable à un opérateur individuel. | Utiliser des comptes individuels Microsoft Entra ID, définir des rôles et enregistrer l’auteur des modifications dans l’historique de gestion. |
+| Analyse des photos | Une description automatique peut être imprécise ou manquer de contexte. En cas d’échec de la traduction, l’original anglais reste consultable. Après des échecs répétés de l’analyse, la fiche reste accessible avec le statut d’analyse indisponible. Les anciennes fiches ne sont pas retraitées automatiquement. | Permettre au gestionnaire de compléter une description ou de relancer l’analyse. Conserver les échecs définitifs dans une file dédiée pour les diagnostiquer et les reprendre. |
+| Interprétation des indicateurs | Les statistiques portent sur un maximum de 500 fiches publiées. La gravité reflète l’évaluation du déclarant. Les confirmations sont liées au navigateur et le délai médian porte sur les fiches résolues disposant de dates enregistrées. | Calculer les agrégats côté serveur sur toute la période, afficher le nombre de fiches couvertes par chaque indicateur et distinguer la gravité déclarée de celle validée par l’équipe. |
+| Conservation des photos | Le stockage supprime la photo après 30 jours selon la règle de cycle de vie, alors que la fiche reste en Table Storage. Un incident encore ouvert peut ainsi perdre son illustration. | Afficher un état « Photo expirée » dans la fiche et définir une durée de conservation adaptée aux dossiers encore ouverts, avec une date de suppression explicite. |
+| Disponibilité et capacité | L’API peut démarrer à froid lorsqu’elle revient de zéro et le worker traite les photos avec une réplique fixe. Une hausse du volume peut allonger le délai d’analyse. | Mesurer la latence du premier appel et l’âge du plus ancien message. Comparer le coût d’une réplique API minimale avec le gain de réactivité, et ajuster la capacité du worker selon l’activité de la file. |
+| Intervention en cas d’incident | Les trois alertes sont actives dans Azure Monitor et aucun groupe d’actions ne prévient actuellement un opérateur. Le worker n’a pas d’alerte dédiée sur les travaux en attente. | Associer les alertes à un groupe d’actions, ajouter une alerte sur l’accumulation des messages et vérifier la réception dans un environnement de test. |
+| Validation du redéploiement | Le déploiement a été validé progressivement en production et la convergence Terraform a été vérifiée. Aucun environnement Azure complet n’a été recréé en parallèle, compte tenu des quotas et du coût des points privés. | Exécuter la procédure depuis un état vide sur un abonnement de test, vérifier l’application et le traitement d’une photo, puis détruire les ressources de test. |
+
+Avant un éventuel pilote avec une collectivité, les priorités seraient l’identification des gestionnaires, la notification des incidents techniques et un exercice complet de redéploiement. Un pilote permettrait ensuite de vérifier si les statuts, les données collectées et les indicateurs répondent aux besoins réels de l’équipe chargée des interventions.
+
+Le rapport et les dépôts sont accessibles publiquement. Leur remise au professeur reste une étape de l’équipe.
 
 ## 10. Annexes
 
