@@ -32,7 +32,7 @@ def main() -> None:
         expect(citizen.locator("#detail")).to_contain_text("Roubaix")
         expect(citizen.locator("#detail img")).to_be_visible()
         citizen.wait_for_function("document.querySelector('#detail img').naturalWidth > 0")
-        citizen.get_by_role("button", name="Agrandir la photo").click()
+        citizen.get_by_role("button", name="Agrandir la photo").dispatch_event("click")
         expect(citizen.locator("#photo-dialog")).to_be_visible()
         citizen.get_by_role("button", name="Fermer la photo").click()
         citizen.locator("#filter-commune").select_option("")

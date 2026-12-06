@@ -51,7 +51,7 @@ resource "azurerm_container_app" "worker" {
 
       env {
         name  = "TRANSLATOR_ENDPOINT"
-        value = azurerm_cognitive_account.translator.endpoint
+        value = format("https://%s.cognitiveservices.azure.com", azurerm_cognitive_account.translator.custom_subdomain_name)
       }
     }
   }
