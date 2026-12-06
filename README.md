@@ -10,8 +10,10 @@ Depuis PowerShell 7, sélectionner l’abonnement dans Azure CLI puis lancer `./
 
 Lancer `./deploy-prod.ps1` pour préparer et appliquer le plan après lecture. Le script fournit une clé aléatoire à Terraform via une variable éphémère. L’attribut AzureRM en écriture seule crée la valeur dans Key Vault. La valeur n’est pas enregistrée dans le plan ni dans l’état. Le numéro de version pilote les rotations volontaires. Après une rotation, les anciens liens deviennent invalides au redémarrage de l’API.
 
-Vérifier l’API avec `terraform output -raw application_url` et le chemin `/healthz`. Tester le parcours métier en envoyant une photo depuis la page d’accueil et en conservant le lien de suivi dans le navigateur.
+Utiliser `./deploy-prod.ps1 -PlanOnly` pour contrôler les écarts. Le fournisseur exige la variable éphémère même lors d’un plan sans changement. La valeur de la clé active est conservée tant que `tracking_key_version` reste identique.
+
+Vérifier l’API avec `terraform output -raw application_url` et le chemin `/healthz`. Tester le parcours métier depuis la page d’accueil ou en exécutant `./tests/smoke-citizen.ps1 -BaseUrl <URL> -PhotoPath <photo-de-test>`. Le test crée un signalement dans l’environnement cible.
 
 Pour repartir de zéro, créer d’abord le registre et l’identité de publication avec `terraform apply -var-file=prod.tfvars -target=azurerm_federated_identity_credential.github_publisher -target=azurerm_role_assignment.github_publisher`. Cette application ciblée sert uniquement à publier la première image. Suivre ensuite le README du dépôt applicatif, mettre son digest dans `prod.tfvars` et lancer l’application complète du plan.
 
-Utiliser `terraform destroy -var-file=prod.tfvars` avec le même backend pour supprimer les ressources de production. Le stockage d’état est géré séparément.
+Utiliser `./deploy-prod.ps1 -Destroy` avec le même backend pour préparer et confirmer la suppression des ressources de production. Le stockage d’état est géré séparément.
