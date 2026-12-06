@@ -16,7 +16,7 @@ Diagramme draw.io et comparaison détaillée à compléter après intégration d
 
 L’état Terraform utilise un conteneur Blob dédié, privé et versionné, avec réplication LRS. Le backend s’authentifie via Microsoft Entra ID et verrouille l’état par bail Blob.
 
-Plan applicatif à vérifier. Les photos seront dans Blob Storage. Les fiches seront dans Table Storage et les messages dans Queue Storage. Le cycle de vie des photos sera défini séparément de celui de l’état Terraform.
+Le compte applicatif standard LRS est distinct du backend Terraform. Les photos vont dans Blob Storage et expirent après 30 jours. Les fiches restent dans Table Storage et les messages de traitement passent par Queue Storage. Un point de terminaison privé et une zone DNS par service permettent un accès depuis le VNet. L’utilisation par l’API et le worker reste à vérifier avec leurs accès RBAC.
 
 ## 4. Conception du calcul
 
