@@ -48,6 +48,11 @@ resource "azurerm_container_app" "worker" {
         name  = "VISION_ENDPOINT"
         value = azurerm_cognitive_account.vision.endpoint
       }
+
+      env {
+        name  = "TRANSLATOR_ENDPOINT"
+        value = azurerm_cognitive_account.translator.endpoint
+      }
     }
   }
 
