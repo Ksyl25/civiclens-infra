@@ -73,6 +73,18 @@ resource "azurerm_container_app" "api" {
       image  = format("%s/civiclens-api@%s", azurerm_container_registry.production.login_server, var.api_image_digest)
       cpu    = 0.25
       memory = "0.5Gi"
+      env {
+        name  = "AZURE_CLIENT_ID"
+        value = azurerm_user_assigned_identity.api.client_id
+      }
+      env {
+        name  = "STORAGE_ACCOUNT"
+        value = azurerm_storage_account.incidents.name
+      }
+      env {
+        name  = "KEY_VAULT_URL"
+        value = azurerm_key_vault.production.vault_uri
+      }
       readiness_probe {
         transport = "HTTP"
         port      = 8000
@@ -81,7 +93,12 @@ resource "azurerm_container_app" "api" {
     }
   }
 
-  depends_on = [azurerm_role_assignment.api_pull]
+  depends_on = [
+    azurerm_role_assignment.api_pull,
+    azurerm_role_assignment.api_data,
+    azurerm_role_assignment.api_tracking_key,
+    azurerm_private_endpoint.storage,
+  ]
 }
 
 output "application_url" {
